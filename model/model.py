@@ -1,5 +1,11 @@
 from database.DAO import DAO
 import networkx as nx
+import geopy.distance
+
+def getPesoTempoPercorrenza(u, v, vel):
+    dist = geopy.distance.distance((u.coordX, u.coordY), (v.coordX, v.coordY)).km
+    tempo = (dist/vel) * 60  # il risultato è in minuti
+    return tempo
 
 class Model:
     def __init__(self):
@@ -75,7 +81,8 @@ class Model:
     def buildGraphPesato(self):
         self._grafo.clear()
         self._grafo.add_nodes_from(self._fermate)
-        self.addEdgesPesati()
+        #self.addEdgesPesati()
+        self.addEdgesPesatiTempi()
 
     def addEdgesPesati(self):
         # conto tutte le volte che provo ad aggiungere uno stesso edge
@@ -100,13 +107,36 @@ class Model:
             peso = arco[2]
             self._grafo.add_edge(u, v, weight = peso)
 
+    def addEdgesPesatiTempi(self):
+        """Questo metodo crea degli archi in cui il peso è pari al tempo di percorrenza di qell'arco
+        ottenuto come rapporto tra la velocità della linea e la distanza delle due stazioni"""
+        self._grafo.clear_edges()
+        allEdgesVel = DAO.getAllEdgesVel()
+        for e in allEdgesVel:
+            u = self._idMapFermate[e[0]]
+            v = self._idMapFermate[e[1]]
+            peso = getPesoTempoPercorrenza(u,v,e[2])
+            self._grafo.add_edge(u,v, weight = peso)
+
+
     def gerArchiPesoMaggiore(self):
         edges = self._grafo.edges(data=True)
         edgesMaggiori = []
         for e in edges:
-            if self._grafo.get_edge_data(e[0], e[1])["weight"] > 1:
+            if self._graph.get_edge_data(e[0], e[1])["weight"] > 1:
                 edgesMaggiori.append(e)
         return edgesMaggiori
+
+    # abbiamo quindi creato il grafo pesato in cui i pesi rappresentano i tempi di percorrenza
+    # tra due fermate, prendendo la linea più veloce.
+    # a questo punto possiamo , date due fermate, calcolare il cammino più breve
+
+    def getShortestPath(self, u, v):
+        # questa implementazione di dijkstra ci resituisce sia la lunghezza del camino minimo
+        # il path stesso
+        return nx.single_source_dijkstra(self._grafo, u,v)
+
+
 
     def get_numnodi(self):
         return len(self._grafo.nodes)

@@ -8,9 +8,10 @@ class Controller:
         # the model, which implements the logic of the program and holds the data
         self._model = model
         self._fermataPartenza = None
+        self._fermataArrivo = None
 
     def handleCreaGrafo(self,e):
-        self._model.buildGraph()
+        self._model.buildGraphPesato()
         self._view.lst_result.controls.clear()
 
         self._view.lst_result.controls.append(
@@ -45,6 +46,36 @@ class Controller:
                 ft.Text(n)
             )
         self._view.update_page()
+
+    def handleTrovaPercorso(self, e):
+        # recuperiamo le informazioni dalla view
+        if self._fermataPartenza is None or self._fermataArrivo is None:
+            self._view.lst_result.controls.clear()
+            self._view.lst_result.controls.append(
+                ft.Text("Attenzione: necessario selezionare fermate di partenza e arrivo", color = "red"))
+            self._view.update_page()
+            return
+
+        totTime, path = self._model.getShortestPath(self._fermataPartenza, self._fermataArrivo)
+        # se non viene trovato il cammino path sarà una lista vuota
+        if path == []:
+            self._view.lst_result.controls.clear()
+            self._view.lst_result.controls.append(ft.Text(f"non ho trovato un cammino tra le stazioni {self._fermataPartenza} e {self._fermataArrivo}"))
+            self._view.update_page()
+            return
+        self._view.lst_result.controls.clear()
+        self._view.lst_result.controls.append(
+            ft.Text(f"ho trovato un cammino tra le stazioni {self._fermataPartenza} e {self._fermataArrivo}"
+                    f"che impiega {totTime} minuti")
+        )
+        self._view.lst_result.controls.append(ft.Text("di seguito la lista di fermate"))
+        for v in path:
+            self._view.lst_result.controls.append(
+                ft.Text(v)
+            )
+        self._view.update_page()
+
+
 
     def loadFermate(self, dd: ft.Dropdown()):
         fermate = self._model.fermate
